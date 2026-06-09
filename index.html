@@ -1,0 +1,1895 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0a0a0f">
+<title>今日のタスク 優先順位 自動整理 | TASK PRIORITY OPTIMIZER</title>
+<meta name="description" content="やることが多すぎる人へ。緊急度×重要度で今日やるべき順番を数字で出す。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* ============================================
+   RESET & ROOT VARIABLES
+   ============================================ */
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+:root {
+  --bg: #0a0a0f;
+  --card: #0d1421;
+  --border: #1e2d40;
+  --border-strong: #2d4055;
+  --text: #f0f4f8;
+  --muted: #94a5b8;
+  --dim: #4a5568;
+
+  --cyan: #06b6d4;
+  --cyan-dark: #0e7490;
+  --green: #22c55e;
+  --green-dark: #16a34a;
+  --amber: #f59e0b;
+  --red: #ef4444;
+  --gold: #d4a853;
+
+  --glow-cyan: rgba(6,182,212,0.5);
+  --glow-green: rgba(34,197,94,0.5);
+  --glow-amber: rgba(245,158,11,0.4);
+  --glow-red: rgba(239,68,68,0.5);
+  --glow-gold: rgba(212,168,83,0.4);
+}
+
+html, body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Noto Sans JP', sans-serif;
+  line-height: 1.6;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+.app {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 0 0 40px;
+  position: relative;
+  min-height: 100vh;
+}
+
+[hidden], .hidden { display: none !important; }
+
+/* ============================================
+   SECTION 0: HERO
+   ============================================ */
+.hero {
+  padding: 40px 24px 24px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.hero::before {
+  content: '';
+  position: absolute;
+  top: -50%; left: -50%;
+  width: 200%; height: 200%;
+  background: radial-gradient(circle, rgba(6,182,212,0.12) 0%, rgba(34,197,94,0.07) 30%, transparent 60%);
+  pointer-events: none;
+}
+
+.hero > * { position: relative; z-index: 1; }
+
+.label-en {
+  font-family: 'Orbitron', sans-serif;
+  font-weight: 700;
+  font-size: 10px;
+  letter-spacing: 0.3em;
+  color: var(--cyan);
+  margin-bottom: 18px;
+  text-shadow: 0 0 12px var(--glow-cyan);
+}
+
+.hero-visual {
+  width: 240px;
+  height: 180px;
+  margin: 0 auto 20px;
+}
+
+.hero-visual svg {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 4px 20px rgba(6,182,212,0.25));
+}
+
+.hero h1 {
+  font-weight: 900;
+  font-size: 30px;
+  letter-spacing: 0.04em;
+  margin-bottom: 14px;
+  line-height: 1.3;
+}
+
+.hero h1 span {
+  background: linear-gradient(135deg, var(--cyan) 0%, var(--green) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: 0 0 30px var(--glow-cyan);
+  display: inline-block;
+  margin-top: 4px;
+}
+
+.hero .sub {
+  font-size: 14px;
+  color: var(--text);
+  line-height: 1.7;
+  margin-bottom: 24px;
+  font-weight: 700;
+}
+
+.impact-box {
+  background: rgba(6,182,212,0.06);
+  border: 1px solid rgba(6,182,212,0.2);
+  border-radius: 12px;
+  padding: 16px;
+  margin: 0 8px;
+  text-align: left;
+}
+
+.impact-row { font-size: 11px; color: var(--muted); line-height: 1.6; padding: 6px 0; }
+.impact-row strong { color: var(--cyan); font-family: 'Orbitron', sans-serif; font-weight: 700; font-size: 12px; }
+.impact-row + .impact-row { border-top: 1px solid rgba(6,182,212,0.1); margin-top: 4px; padding-top: 8px; }
+.impact-source { font-size: 9px; color: var(--dim); margin-top: 2px; }
+
+/* ============================================
+   SECTION LABEL (Common)
+   ============================================ */
+.section-label {
+  font-family: 'Orbitron', sans-serif;
+  font-weight: 700;
+  font-size: 10px;
+  letter-spacing: 0.3em;
+  color: var(--cyan);
+  text-align: center;
+  margin-bottom: 12px;
+}
+
+.section-title {
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 4px;
+  text-align: center;
+}
+
+.section-desc {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 20px;
+  text-align: center;
+}
+
+/* ============================================
+   SECTION 1: TASK INPUT
+   ============================================ */
+.step-section { padding: 0 24px; margin-top: 28px; }
+
+/* Quick preset buttons */
+.preset-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.preset-btn {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 12px;
+  color: var(--muted);
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.15s;
+  font-family: 'Noto Sans JP', sans-serif;
+}
+
+.preset-btn:hover {
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+
+.preset-btn:active { transform: scale(0.96); }
+
+/* Task list */
+.task-list { display: flex; flex-direction: column; gap: 10px; }
+
+.task-row {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+  transition: border-color 0.15s;
+  animation: fadeIn 0.3s ease;
+}
+
+.task-row:focus-within { border-color: var(--cyan); box-shadow: 0 0 12px rgba(6,182,212,0.15); }
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.task-row-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.task-num {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--cyan);
+  width: 28px;
+  flex-shrink: 0;
+}
+
+.task-name-input {
+  flex: 1;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  color: var(--text);
+  font-size: 13px;
+  font-family: 'Noto Sans JP', sans-serif;
+  outline: none;
+  transition: border-color 0.15s;
+  min-width: 0;
+}
+
+.task-name-input:focus { border-color: var(--cyan); }
+.task-name-input::placeholder { color: var(--dim); }
+
+.task-delete-btn {
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 8px;
+  color: var(--muted);
+  font-size: 16px;
+  cursor: pointer;
+  transition: all 0.15s;
+  flex-shrink: 0;
+  min-width: 28px;
+  min-height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.task-delete-btn:hover { color: var(--red); border-color: var(--red); }
+
+.task-row-scales {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.scale-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.scale-label {
+  font-size: 10px;
+  color: var(--muted);
+  width: 64px;
+  flex-shrink: 0;
+  letter-spacing: 0.02em;
+}
+
+.scale-label .scale-name {
+  color: var(--text);
+  font-weight: 700;
+  font-size: 11px;
+  display: block;
+}
+
+.scale-buttons {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  flex: 1;
+}
+
+.scale-btn {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 4px;
+  color: var(--muted);
+  font-family: 'Orbitron', sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.12s;
+  min-height: 36px;
+}
+
+.scale-btn:hover { border-color: var(--border-strong); color: var(--text); }
+.scale-btn:active { transform: scale(0.95); }
+
+.scale-btn.active.urgency {
+  background: rgba(239,68,68,0.15);
+  border-color: var(--red);
+  color: var(--red);
+  box-shadow: 0 0 10px rgba(239,68,68,0.2);
+}
+
+.scale-btn.active.importance {
+  background: rgba(6,182,212,0.15);
+  border-color: var(--cyan);
+  color: var(--cyan);
+  box-shadow: 0 0 10px rgba(6,182,212,0.2);
+}
+
+.scale-hint {
+  font-size: 9px;
+  color: var(--dim);
+  text-align: center;
+  margin-top: 4px;
+}
+
+/* Add task button */
+.add-task-btn {
+  width: 100%;
+  background: transparent;
+  border: 1px dashed var(--border-strong);
+  border-radius: 12px;
+  padding: 14px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s;
+  margin-top: 12px;
+  font-family: 'Noto Sans JP', sans-serif;
+}
+
+.add-task-btn:hover {
+  border-color: var(--cyan);
+  color: var(--cyan);
+  background: rgba(6,182,212,0.04);
+}
+
+.add-task-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.task-count-hint {
+  text-align: center;
+  font-size: 11px;
+  color: var(--dim);
+  margin-top: 8px;
+}
+
+/* ============================================
+   SECTION 2: CALCULATE BUTTON
+   ============================================ */
+.calc-btn-wrap { padding: 0 24px; margin-top: 28px; }
+
+.calc-btn {
+  width: 100%;
+  background: linear-gradient(135deg, var(--cyan) 0%, var(--cyan-dark) 100%);
+  color: white;
+  border: none;
+  border-radius: 12px;
+  padding: 18px;
+  font-family: 'Orbitron', sans-serif;
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  transition: all 0.2s;
+  box-shadow: 0 4px 16px rgba(6,182,212,0.35);
+}
+
+.calc-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(6,182,212,0.5);
+}
+
+.calc-btn:active { transform: translateY(0); }
+
+/* Error message */
+.error-msg {
+  text-align: center;
+  color: var(--red);
+  font-size: 12px;
+  margin-top: 8px;
+  font-weight: 700;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.error-msg.show { opacity: 1; }
+
+/* ============================================
+   SECTION 3: RESULT
+   ============================================ */
+#result {
+  padding: 0 16px;
+  margin-top: 32px;
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+
+#result.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.result-section { margin-bottom: 28px; }
+
+/* Summary card */
+.summary-card {
+  background: linear-gradient(180deg, rgba(6,182,212,0.10) 0%, rgba(13,20,33,0.95) 100%);
+  border: 1px solid rgba(6,182,212,0.3);
+  border-radius: 20px;
+  padding: 28px 20px;
+  text-align: center;
+  animation: shockFlash 1.6s ease-out;
+}
+
+@keyframes shockFlash {
+  0% { background-color: rgba(6,182,212,0); }
+  15% { background-color: rgba(6,182,212,0.15); }
+  100% { background-color: rgba(6,182,212,0); }
+}
+
+.summary-title {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 12px;
+  letter-spacing: 0.1em;
+}
+
+.summary-headline {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 16px;
+  line-height: 1.5;
+}
+
+.summary-headline strong.cyan { color: var(--cyan); font-family: 'Orbitron', sans-serif; }
+.summary-headline strong.red { color: var(--red); font-family: 'Orbitron', sans-serif; }
+
+.summary-numbers {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(6,182,212,0.15);
+}
+
+.summary-num-item { text-align: center; }
+.summary-num-label { font-size: 10px; color: var(--dim); margin-bottom: 4px; line-height: 1.3; }
+.summary-num-value {
+  font-family: 'Orbitron', sans-serif;
+  font-weight: 900;
+  font-size: 26px;
+  letter-spacing: -0.02em;
+}
+
+.summary-num-value.total { color: var(--text); }
+.summary-num-value.today { color: var(--red); text-shadow: 0 0 12px var(--glow-red); }
+.summary-num-value.skip { color: var(--muted); }
+
+/* Focus Score (Circular) */
+.focus-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 22px 18px;
+  text-align: center;
+}
+
+.focus-title {
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 16px;
+  color: var(--text);
+}
+
+.focus-svg-wrap {
+  position: relative;
+  width: 180px;
+  height: 180px;
+  margin: 0 auto 12px;
+}
+
+.focus-svg { width: 100%; height: 100%; }
+.focus-bg-circle { fill: none; stroke: var(--border); stroke-width: 12; }
+.focus-fg-circle {
+  fill: none;
+  stroke-width: 12;
+  stroke-linecap: round;
+  transform: rotate(-90deg);
+  transform-origin: 90px 90px;
+  transition: stroke-dashoffset 1.5s cubic-bezier(0.34,1.56,0.64,1), stroke 0.3s;
+}
+
+.focus-center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+}
+
+.focus-percent {
+  font-family: 'Orbitron', sans-serif;
+  font-weight: 900;
+  font-size: 44px;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  transition: color 0.3s, text-shadow 0.3s;
+}
+
+.focus-percent.good { color: var(--green); text-shadow: 0 0 18px var(--glow-green); }
+.focus-percent.warn { color: var(--amber); text-shadow: 0 0 18px var(--glow-amber); }
+.focus-percent.bad { color: var(--red); text-shadow: 0 0 18px var(--glow-red); }
+
+.focus-label {
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 4px;
+  letter-spacing: 0.1em;
+}
+
+.focus-message {
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: 10px;
+  font-size: 12px;
+  line-height: 1.6;
+  font-weight: 700;
+}
+
+.focus-message.good { background: rgba(34,197,94,0.08); color: var(--green); border: 1px solid rgba(34,197,94,0.25); }
+.focus-message.warn { background: rgba(245,158,11,0.08); color: var(--amber); border: 1px solid rgba(245,158,11,0.25); }
+.focus-message.bad { background: rgba(239,68,68,0.08); color: var(--red); border: 1px solid rgba(239,68,68,0.25); }
+
+/* 4 Quadrant Matrix */
+.quadrant-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 18px 14px;
+}
+
+.quadrant-title {
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 14px;
+  text-align: center;
+}
+
+.quadrant-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.quadrant-item {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 10px;
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.5s, transform 0.5s;
+}
+
+.quadrant-item.visible { opacity: 1; transform: translateY(0); }
+
+.quadrant-item.q1 { border-color: rgba(239,68,68,0.4); }
+.quadrant-item.q2 { border-color: rgba(6,182,212,0.4); }
+.quadrant-item.q3 { border-color: rgba(245,158,11,0.4); }
+.quadrant-item.q4 { border-color: rgba(74,85,104,0.4); }
+
+.quadrant-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.quadrant-emoji { font-size: 16px; }
+
+.quadrant-label {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  padding: 2px 6px;
+  border-radius: 3px;
+}
+
+.quadrant-item.q1 .quadrant-label { background: rgba(239,68,68,0.2); color: var(--red); }
+.quadrant-item.q2 .quadrant-label { background: rgba(6,182,212,0.2); color: var(--cyan); }
+.quadrant-item.q3 .quadrant-label { background: rgba(245,158,11,0.2); color: var(--amber); }
+.quadrant-item.q4 .quadrant-label { background: rgba(148,165,184,0.2); color: var(--muted); }
+
+.quadrant-name {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+
+.quadrant-count {
+  font-family: 'Orbitron', sans-serif;
+  font-weight: 900;
+  font-size: 24px;
+  margin-bottom: 8px;
+  line-height: 1.1;
+}
+
+.quadrant-item.q1 .quadrant-count { color: var(--red); text-shadow: 0 0 10px var(--glow-red); }
+.quadrant-item.q2 .quadrant-count { color: var(--cyan); text-shadow: 0 0 10px var(--glow-cyan); }
+.quadrant-item.q3 .quadrant-count { color: var(--amber); text-shadow: 0 0 10px var(--glow-amber); }
+.quadrant-item.q4 .quadrant-count { color: var(--muted); }
+
+.quadrant-tasks {
+  list-style: none;
+  font-size: 10px;
+  color: var(--muted);
+  line-height: 1.6;
+  max-height: 120px;
+  overflow-y: auto;
+}
+
+.quadrant-tasks li {
+  padding: 2px 0;
+  border-bottom: 1px dashed var(--border);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quadrant-tasks li:last-child { border-bottom: none; }
+
+/* Ranking */
+.ranking-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 18px 14px;
+}
+
+.ranking-title {
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 14px;
+  text-align: center;
+}
+
+.rank-item {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 8px;
+  display: flex;
+  gap: 12px;
+  opacity: 0;
+  transform: translateX(-20px);
+  animation: slideIn 0.5s ease forwards;
+}
+
+@keyframes slideIn {
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.rank-num {
+  font-family: 'Orbitron', sans-serif;
+  font-weight: 900;
+  font-size: 26px;
+  color: var(--cyan);
+  text-shadow: 0 0 10px var(--glow-cyan);
+  min-width: 36px;
+  text-align: center;
+  line-height: 1;
+  padding-top: 2px;
+}
+
+.rank-item:first-child .rank-num { color: var(--red); text-shadow: 0 0 10px var(--glow-red); }
+
+.rank-content { flex: 1; min-width: 0; }
+
+.rank-task {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 4px;
+  word-break: break-word;
+}
+
+.rank-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.rank-badge {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 9px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 3px;
+  letter-spacing: 0.05em;
+}
+
+.rank-badge.q1 { background: rgba(239,68,68,0.2); color: var(--red); border: 1px solid rgba(239,68,68,0.4); }
+.rank-badge.q2 { background: rgba(6,182,212,0.2); color: var(--cyan); border: 1px solid rgba(6,182,212,0.4); }
+.rank-badge.q3 { background: rgba(245,158,11,0.2); color: var(--amber); border: 1px solid rgba(245,158,11,0.4); }
+.rank-badge.q4 { background: rgba(148,165,184,0.2); color: var(--muted); border: 1px solid rgba(148,165,184,0.4); }
+
+.rank-score {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 10px;
+  color: var(--dim);
+}
+
+.rank-advice {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+/* ============================================
+   SECTION 4: AFFILIATE
+   ============================================ */
+.aff-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 18px 16px;
+}
+
+.aff-head { text-align: center; margin-bottom: 14px; }
+
+.aff-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+
+.aff-title .pr-tag {
+  font-size: 9px;
+  background: rgba(245,158,11,0.15);
+  color: var(--amber);
+  padding: 2px 6px;
+  border-radius: 3px;
+  margin-left: 6px;
+  font-family: 'Orbitron', sans-serif;
+  vertical-align: middle;
+}
+
+.aff-sub { font-size: 11px; color: var(--muted); line-height: 1.6; }
+
+.aff-products {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.aff-item {
+  display: flex;
+  gap: 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 12px;
+  text-decoration: none;
+  color: inherit;
+  transition: all 0.2s;
+  align-items: center;
+  position: relative;
+}
+
+.aff-item:hover {
+  border-color: var(--cyan);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(6,182,212,0.15);
+}
+
+.aff-item:active { transform: scale(0.98); }
+
+.aff-rank {
+  position: absolute;
+  top: -8px;
+  left: -8px;
+  background: linear-gradient(135deg, var(--gold), #b8924a);
+  color: var(--bg);
+  font-family: 'Orbitron', sans-serif;
+  font-weight: 900;
+  font-size: 10px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  letter-spacing: 0.05em;
+  box-shadow: 0 2px 8px var(--glow-gold);
+}
+
+.aff-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, rgba(6,182,212,0.1), rgba(34,197,94,0.05));
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 32px;
+}
+
+.aff-info { flex: 1; min-width: 0; }
+
+.aff-name {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+  margin-bottom: 4px;
+  color: var(--text);
+}
+
+.aff-copy {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.5;
+  margin-bottom: 6px;
+  font-style: italic;
+}
+
+.aff-cta {
+  font-size: 11px;
+  color: var(--cyan);
+  font-weight: 700;
+  font-family: 'Orbitron', sans-serif;
+  letter-spacing: 0.05em;
+}
+
+.aff-disclaimer {
+  font-size: 9px;
+  color: var(--dim);
+  text-align: center;
+  margin-top: 12px;
+  line-height: 1.6;
+}
+
+/* ============================================
+   SECTION 5: NOTE CTA
+   ============================================ */
+.note-cta {
+  display: block;
+  text-decoration: none;
+  background: linear-gradient(135deg, rgba(6,182,212,0.10), rgba(34,197,94,0.07));
+  border: 1px solid rgba(6,182,212,0.3);
+  border-radius: 14px;
+  padding: 18px;
+  transition: all 0.2s;
+  box-shadow: 0 4px 16px rgba(6,182,212,0.08);
+}
+
+.note-cta:hover, .note-cta:active {
+  border-color: rgba(6,182,212,0.6);
+  background: linear-gradient(135deg, rgba(6,182,212,0.16), rgba(34,197,94,0.12));
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(6,182,212,0.18);
+}
+
+.note-cta-inner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.note-cta-left { flex: 1; min-width: 0; }
+
+.note-cta-badge {
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  color: var(--cyan);
+  font-family: 'Orbitron', sans-serif;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.note-cta-title {
+  font-size: 13px;
+  color: var(--text);
+  line-height: 1.5;
+  margin-bottom: 6px;
+  font-weight: 700;
+}
+
+.note-cta-title strong { color: var(--cyan); font-weight: 900; }
+
+.note-cta-sub { font-size: 10px; color: var(--muted); line-height: 1.6; }
+
+.note-cta-right {
+  text-align: center;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.note-cta-price {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 18px;
+  font-weight: 900;
+  color: var(--gold);
+  text-shadow: 0 0 8px var(--glow-gold);
+}
+
+.note-cta-arrow {
+  font-size: 18px;
+  color: var(--cyan);
+  transition: transform 0.2s;
+}
+
+.note-cta:hover .note-cta-arrow { transform: translateX(4px); }
+
+/* ============================================
+   SECTION 6: SHARE
+   ============================================ */
+.share-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px;
+  text-align: center;
+}
+
+.share-title {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 14px;
+}
+
+.share-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.share-btn {
+  padding: 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  border: none;
+  transition: all 0.2s;
+  font-family: 'Noto Sans JP', sans-serif;
+}
+
+.share-x { background: #000; color: white; border: 1px solid var(--border); }
+.share-x:hover { background: #1a1a1a; }
+.share-copy {
+  background: var(--card);
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+.share-copy:hover { border-color: var(--cyan); color: var(--cyan); }
+
+/* ============================================
+   TOAST
+   ============================================ */
+.toast {
+  position: fixed;
+  bottom: 30px;
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: var(--card);
+  border: 1px solid var(--cyan);
+  border-radius: 12px;
+  padding: 10px 20px;
+  font-size: 12px;
+  color: var(--cyan);
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.3s;
+  z-index: 1000;
+  box-shadow: 0 4px 20px rgba(6,182,212,0.3);
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* ============================================
+   FOOTER
+   ============================================ */
+.footer {
+  margin-top: 40px;
+  padding: 24px;
+  text-align: center;
+  border-top: 1px solid var(--border);
+}
+
+.disclaimer { font-size: 10px; color: var(--dim); line-height: 1.7; margin-bottom: 12px; }
+.disclaimer strong { color: var(--muted); }
+
+.credit { font-size: 11px; color: var(--muted); margin-top: 16px; }
+.credit a { color: var(--cyan); text-decoration: none; font-weight: 700; }
+
+/* ============================================
+   HERO SVG ANIMATIONS
+   ============================================ */
+@keyframes checkmark {
+  to { stroke-dashoffset: 0; }
+}
+
+.check-anim {
+  stroke-dasharray: 40;
+  stroke-dashoffset: 40;
+  animation: checkmark 1s ease forwards;
+}
+
+.check-anim.delay-1 { animation-delay: 0.3s; }
+.check-anim.delay-2 { animation-delay: 0.6s; }
+.check-anim.delay-3 { animation-delay: 0.9s; }
+
+@keyframes barRise {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+
+.bar-rise {
+  transform-origin: bottom;
+  animation: barRise 0.8s cubic-bezier(0.34,1.56,0.64,1) forwards;
+}
+
+.bar-rise.delay-1 { animation-delay: 0.2s; transform: scaleY(0); }
+.bar-rise.delay-2 { animation-delay: 0.4s; transform: scaleY(0); }
+.bar-rise.delay-3 { animation-delay: 0.6s; transform: scaleY(0); }
+
+@keyframes clockPulse {
+  0%, 100% { opacity: 0.6; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.1); }
+}
+
+.clock-pulse {
+  transform-origin: center;
+  animation: clockPulse 2s ease-in-out infinite;
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ============================================
+       SECTION 0: HERO
+       ============================================ -->
+  <header class="hero">
+    <div class="label-en">TASK PRIORITY OPTIMIZER</div>
+
+    <div class="hero-visual">
+      <svg viewBox="0 0 240 180" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="barCyan" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#06b6d4" stop-opacity="0.95"/>
+            <stop offset="100%" stop-color="#06b6d4" stop-opacity="0.3"/>
+          </linearGradient>
+          <linearGradient id="barGreenG" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#22c55e" stop-opacity="0.95"/>
+            <stop offset="100%" stop-color="#22c55e" stop-opacity="0.3"/>
+          </linearGradient>
+          <filter id="glowCyanSvg" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="3" result="blur"/>
+            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+        </defs>
+
+        <!-- 床ライン -->
+        <line x1="40" y1="155" x2="200" y2="155" stroke="#1e2d40" stroke-width="1" opacity="0.6"/>
+
+        <!-- 3本の優先度バー -->
+        <rect class="bar-rise delay-1" x="50" y="55" width="28" height="100" rx="3"
+          fill="url(#barCyan)" filter="url(#glowCyanSvg)"/>
+        <text x="64" y="48" text-anchor="middle" font-family="Orbitron, sans-serif" font-size="9" font-weight="700" fill="#06b6d4">1位</text>
+
+        <rect class="bar-rise delay-2" x="88" y="80" width="28" height="75" rx="3"
+          fill="url(#barCyan)" opacity="0.85"/>
+        <text x="102" y="73" text-anchor="middle" font-family="Orbitron, sans-serif" font-size="9" font-weight="700" fill="#06b6d4">2位</text>
+
+        <rect class="bar-rise delay-3" x="126" y="105" width="28" height="50" rx="3"
+          fill="url(#barCyan)" opacity="0.65"/>
+        <text x="140" y="98" text-anchor="middle" font-family="Orbitron, sans-serif" font-size="9" font-weight="700" fill="#94a5b8">3位</text>
+
+        <!-- チェックマーク（緑） -->
+        <g transform="translate(180, 70)">
+          <circle cx="0" cy="0" r="18" fill="none" stroke="#22c55e" stroke-width="2" filter="url(#glowCyanSvg)"/>
+          <path d="M -8,0 L -2,6 L 8,-6" fill="none" stroke="#22c55e" stroke-width="2.5" stroke-linecap="round"
+            class="check-anim delay-1"/>
+        </g>
+
+        <!-- 時計（クロック） -->
+        <g transform="translate(180, 130)" class="clock-pulse">
+          <circle cx="0" cy="0" r="14" fill="none" stroke="#06b6d4" stroke-width="1.5"/>
+          <line x1="0" y1="0" x2="0" y2="-9" stroke="#06b6d4" stroke-width="1.5" stroke-linecap="round"/>
+          <line x1="0" y1="0" x2="6" y2="0" stroke="#06b6d4" stroke-width="1.5" stroke-linecap="round"/>
+        </g>
+
+        <!-- ¥マーク的なデータポイント -->
+        <text x="120" y="172" text-anchor="middle" font-family="Orbitron, sans-serif" font-size="11" font-weight="900"
+          fill="#22c55e" opacity="0.7">PRIORITY</text>
+      </svg>
+    </div>
+
+    <h1>今日のタスク<br><span>優先順位 自動整理</span></h1>
+
+    <p class="sub">やることが多すぎる人へ。<br>緊急度×重要度で今日やるべき順番を数字で出す。</p>
+
+    <div class="impact-box">
+      <div class="impact-row">
+        ⏰ ビジネスパーソンの平均的なタスク数 <strong>1日10〜15個</strong>
+        <div class="impact-source">マイクロソフト Work Trend Index 2023</div>
+      </div>
+      <div class="impact-row">
+        🎯 「重要だが緊急でない」タスクが <strong>成果の80%</strong> を生む
+        <div class="impact-source">スティーブン・コヴィー「7つの習慣」</div>
+      </div>
+      <div class="impact-row">
+        😵 タスク切替で生産性が <strong>最大40%低下</strong>
+        <div class="impact-source">米国心理学会 APA研究</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ============================================
+       SECTION 1: TASK INPUT
+       ============================================ -->
+  <section class="step-section">
+    <div class="section-label">STEP 01 / INPUT TASKS</div>
+    <h2 class="section-title">今日やることを入力</h2>
+    <p class="section-desc">最大20個まで・タスク名と2軸を選択</p>
+
+    <!-- Quick presets -->
+    <div class="preset-row" id="presetRow">
+      <button class="preset-btn" data-task="メール返信">📧 メール返信</button>
+      <button class="preset-btn" data-task="資料作成">📝 資料作成</button>
+      <button class="preset-btn" data-task="会議準備">📅 会議準備</button>
+      <button class="preset-btn" data-task="副業作業">💼 副業作業</button>
+      <button class="preset-btn" data-task="家事">🏠 家事</button>
+      <button class="preset-btn" data-task="連絡待ち">📞 連絡待ち</button>
+    </div>
+
+    <!-- Task list -->
+    <div class="task-list" id="taskList">
+      <!-- Task rows dynamically inserted -->
+    </div>
+
+    <button class="add-task-btn" id="addTaskBtn">＋ タスクを追加</button>
+    <div class="task-count-hint" id="taskCountHint">タスク 0 / 20</div>
+  </section>
+
+  <!-- ============================================
+       SECTION 2: CALCULATE BUTTON
+       ============================================ -->
+  <div class="calc-btn-wrap">
+    <button class="calc-btn" id="calcBtn">優先順位を出す →</button>
+    <div class="error-msg" id="errorMsg">タスクを1つ以上入力してください</div>
+  </div>
+
+  <!-- ============================================
+       SECTION 3: RESULT
+       ============================================ -->
+  <div id="result">
+
+    <!-- Summary -->
+    <div class="result-section">
+      <div class="section-label">YOUR PRIORITY SUMMARY</div>
+      <div class="summary-card">
+        <div class="summary-title">本日の診断結果</div>
+        <div class="summary-headline" id="summaryHeadline">
+          <strong class="cyan">◯個</strong>中<strong class="red">◯個</strong>が、今日やらなくていい仕事でした
+        </div>
+        <div class="summary-numbers">
+          <div class="summary-num-item">
+            <div class="summary-num-label">入力タスク数</div>
+            <div class="summary-num-value total" id="sumTotal">0</div>
+          </div>
+          <div class="summary-num-item">
+            <div class="summary-num-label">今日やるべき</div>
+            <div class="summary-num-value today" id="sumToday">0</div>
+          </div>
+          <div class="summary-num-item">
+            <div class="summary-num-label">やらなくていい</div>
+            <div class="summary-num-value skip" id="sumSkip">0</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Focus Score -->
+    <div class="result-section">
+      <div class="section-label">YOUR FOCUS SCORE</div>
+      <div class="focus-card">
+        <div class="focus-title">🎯 今日の集中スコア</div>
+        <div class="focus-svg-wrap">
+          <svg class="focus-svg" viewBox="0 0 180 180">
+            <circle class="focus-bg-circle" cx="90" cy="90" r="72"/>
+            <circle class="focus-fg-circle" id="focusFg" cx="90" cy="90" r="72"
+              stroke="#22c55e" stroke-dasharray="452.4" stroke-dashoffset="452.4"/>
+          </svg>
+          <div class="focus-center">
+            <div class="focus-percent" id="focusPercent">0%</div>
+            <div class="focus-label">FOCUS</div>
+          </div>
+        </div>
+        <div class="focus-message" id="focusMessage">診断中...</div>
+      </div>
+    </div>
+
+    <!-- 4 Quadrant Matrix -->
+    <div class="result-section">
+      <div class="section-label">PRIORITY MATRIX</div>
+      <div class="quadrant-card">
+        <div class="quadrant-title">📊 緊急度 × 重要度の4象限</div>
+        <div class="quadrant-grid">
+          <div class="quadrant-item q1" id="qua1">
+            <div class="quadrant-head">
+              <span class="quadrant-emoji">🔥</span>
+              <span class="quadrant-label">Q1</span>
+            </div>
+            <div class="quadrant-name">今すぐやる</div>
+            <div class="quadrant-count" id="q1Count">0</div>
+            <ul class="quadrant-tasks" id="q1Tasks"></ul>
+          </div>
+          <div class="quadrant-item q2" id="qua2">
+            <div class="quadrant-head">
+              <span class="quadrant-emoji">📅</span>
+              <span class="quadrant-label">Q2</span>
+            </div>
+            <div class="quadrant-name">計画してやる</div>
+            <div class="quadrant-count" id="q2Count">0</div>
+            <ul class="quadrant-tasks" id="q2Tasks"></ul>
+          </div>
+          <div class="quadrant-item q3" id="qua3">
+            <div class="quadrant-head">
+              <span class="quadrant-emoji">🤝</span>
+              <span class="quadrant-label">Q3</span>
+            </div>
+            <div class="quadrant-name">誰かに頼む</div>
+            <div class="quadrant-count" id="q3Count">0</div>
+            <ul class="quadrant-tasks" id="q3Tasks"></ul>
+          </div>
+          <div class="quadrant-item q4" id="qua4">
+            <div class="quadrant-head">
+              <span class="quadrant-emoji">🗑️</span>
+              <span class="quadrant-label">Q4</span>
+            </div>
+            <div class="quadrant-name">やらない</div>
+            <div class="quadrant-count" id="q4Count">0</div>
+            <ul class="quadrant-tasks" id="q4Tasks"></ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ranking -->
+    <div class="result-section">
+      <div class="section-label">PRIORITY RANKING</div>
+      <div class="ranking-card">
+        <div class="ranking-title">🏆 優先順位ランキング</div>
+        <div id="rankingList"></div>
+      </div>
+    </div>
+
+    <!-- ============================================
+         SECTION 4: AFFILIATE
+         ============================================ -->
+    <div class="result-section">
+      <div class="section-label">RECOMMENDED ITEMS</div>
+      <div class="aff-card">
+        <div class="aff-head">
+          <div class="aff-title">集中力を上げる、おすすめアイテム<span class="pr-tag">PR</span></div>
+          <div class="aff-sub">タスクに没入する環境を整える3点</div>
+        </div>
+
+        <div class="aff-products">
+          <!-- 1位: Anker Soundcore -->
+          <a class="aff-item" href="https://hb.afl.rakuten.co.jp/ichiba/54b742be.fa78a588.54b742bf.44a142b3/?pc=https%3A%2F%2Fitem.rakuten.co.jp%2Fanker%2Fa3947%2F&link_type=hybrid_url&ut=eyJwYWdlIjoiaXRlbSIsInR5cGUiOiJoeWJyaWRfdXJsIiwic2l6ZSI6IjI0MHgyNDAiLCJuYW0iOjEsIm5hbXAiOiJyaWdodCIsImNvbSI6MSwiY29tcCI6ImRvd24iLCJwcmljZSI6MSwiYm9yIjoxLCJjb2wiOjEsImJidG4iOjEsInByb2QiOjAsImFtcCI6ZmFsc2V9" target="_blank" rel="nofollow sponsored noopener">
+            <span class="aff-rank">★ 1位</span>
+            <div class="aff-icon">🎧</div>
+            <div class="aff-info">
+              <div class="aff-name">Anker Soundcore Liberty 4 NC</div>
+              <div class="aff-copy">雑音を消して、タスクに没入する</div>
+              <div class="aff-cta">楽天で見る →</div>
+            </div>
+          </a>
+
+          <!-- 2位: UGREEN PCスタンド -->
+          <a class="aff-item" href="https://hb.afl.rakuten.co.jp/ichiba/54b7415b.4e47fe3b.54b7415c.177b5a5e/?pc=https%3A%2F%2Fitem.rakuten.co.jp%2Fugreen-gear%2F45416%2F&link_type=hybrid_url&ut=eyJwYWdlIjoiaXRlbSIsInR5cGUiOiJoeWJyaWRfdXJsIiwic2l6ZSI6IjI0MHgyNDAiLCJuYW0iOjEsIm5hbXAiOiJyaWdodCIsImNvbSI6MSwiY29tcCI6ImRvd24iLCJwcmljZSI6MSwiYm9yIjoxLCJjb2wiOjEsImJidG4iOjEsInByb2QiOjAsImFtcCI6ZmFsc2V9" target="_blank" rel="nofollow sponsored noopener">
+            <span class="aff-rank">★ 2位</span>
+            <div class="aff-icon">💻</div>
+            <div class="aff-info">
+              <div class="aff-name">UGREEN ノートPCスタンド アルミ合金</div>
+              <div class="aff-copy">目線を上げると、姿勢が変わる。集中が続く。</div>
+              <div class="aff-cta">楽天で見る →</div>
+            </div>
+          </a>
+
+          <!-- 3位: NOLTY 手帳 -->
+          <a class="aff-item" href="https://hb.afl.rakuten.co.jp/ichiba/54b74390.483eab27.54b74391.b901bb92/?pc=https%3A%2F%2Fitem.rakuten.co.jp%2Fnolty%2F6319%2F&link_type=hybrid_url&ut=eyJwYWdlIjoiaXRlbSIsInR5cGUiOiJoeWJyaWRfdXJsIiwic2l6ZSI6IjI0MHgyNDAiLCJuYW0iOjEsIm5hbXAiOiJyaWdodCIsImNvbSI6MSwiY29tcCI6ImRvd24iLCJwcmljZSI6MSwiYm9yIjoxLCJjb2wiOjEsImJidG4iOjEsInByb2QiOjAsImFtcCI6ZmFsc2V9" target="_blank" rel="nofollow sponsored noopener">
+            <span class="aff-rank">★ 3位</span>
+            <div class="aff-icon">📓</div>
+            <div class="aff-info">
+              <div class="aff-name">NOLTY ビジネス手帳</div>
+              <div class="aff-copy">デジタルで整理したタスクを、手書きで落とし込む。</div>
+              <div class="aff-cta">楽天で見る →</div>
+            </div>
+          </a>
+        </div>
+
+        <div class="aff-disclaimer">
+          ※ 商品リンクは提携先（楽天市場）に移動します。価格は変動する可能性があります。
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================
+         SECTION 5: NOTE CTA
+         ============================================ -->
+    <div class="result-section">
+      <a class="note-cta" href="https://note.com/nissy1007" target="_blank" rel="noopener">
+        <div class="note-cta-inner">
+          <div class="note-cta-left">
+            <div class="note-cta-badge">📖 NOTE</div>
+            <div class="note-cta-title">
+              「タスクが多すぎる」の<br><strong>本当の原因と解決策</strong>
+            </div>
+            <div class="note-cta-sub">
+              4象限の活用法・タスク削除の判断基準・<br>
+              週次レビューの仕組みを詳しく解説
+            </div>
+          </div>
+          <div class="note-cta-right">
+            <div class="note-cta-price">¥500</div>
+            <div class="note-cta-arrow">→</div>
+          </div>
+        </div>
+      </a>
+    </div>
+
+    <!-- ============================================
+         SECTION 6: SHARE
+         ============================================ -->
+    <div class="result-section">
+      <div class="share-card">
+        <div class="share-title">結果をシェア</div>
+        <div class="share-row">
+          <button class="share-btn share-x" id="shareX">𝕏 でシェア</button>
+          <button class="share-btn share-copy" id="shareCopy">結果をコピー</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Restart -->
+    <div class="result-section">
+      <button class="add-task-btn" id="restartBtn">もう一度診断する</button>
+    </div>
+  </div>
+
+  <!-- ============================================
+       FOOTER
+       ============================================ -->
+  <footer class="footer">
+    <div class="disclaimer">
+      <strong>※ 免責事項</strong><br>
+      本ツールはタスク整理の支援を目的とした参考シミュレーションです。<br>
+      実際の業務優先度は個人・職場の状況により異なります。<br>
+      参考値としてご活用ください。
+    </div>
+    <div class="credit">
+      制作：<a href="https://www.tiktok.com/@Takuma_Kun_" target="_blank">Takuma</a><br>
+      <span style="color:var(--dim);font-size:10px;">人生を数値化するメディア</span>
+    </div>
+  </footer>
+
+</div>
+
+<div class="toast" id="toast">コピーしました</div>
+
+<script>
+'use strict';
+
+/* ============================================
+   HELPER FUNCTIONS
+   ============================================ */
+const $ = id => document.getElementById(id);
+const $$ = s => document.querySelectorAll(s);
+const show = el => el.classList.remove('hidden');
+const hide = el => el.classList.add('hidden');
+
+const MAX_TASKS = 20;
+
+/* ============================================
+   STATE
+   ============================================ */
+const state = {
+  tasks: [], // { id, name, urgency, importance }
+  nextId: 1,
+  result: null
+};
+
+/* ============================================
+   PRIORITY SCORE & QUADRANT
+   ============================================ */
+function calcPriorityScore(urgency, importance) {
+  return (urgency * 2) + (importance * 1.5);
+}
+
+function getQuadrant(urgency, importance) {
+  const isUrgent = urgency >= 3;
+  const isImportant = importance >= 3;
+  if (isUrgent && isImportant) return 1;   // 今すぐやる
+  if (!isUrgent && isImportant) return 2;  // 計画してやる
+  if (isUrgent && !isImportant) return 3;  // 誰かに頼む
+  return 4;                                 // やらない
+}
+
+const QUADRANT_NAMES = {
+  1: '今すぐやる',
+  2: '計画してやる',
+  3: '誰かに頼む',
+  4: 'やらない'
+};
+
+const QUADRANT_ADVICE = {
+  1: '今すぐ着手。他を後回しにしてでもこれを先に。',
+  2: '重要だが今日でなくてもいい。明日の最初の30分でやろう。',
+  3: '緊急だが重要ではない。できれば他の人に依頼を。',
+  4: '正直、今日やる必要はない。リストから外す勇気を。'
+};
+
+/* ============================================
+   TASK ROW MANAGEMENT
+   ============================================ */
+function createTaskRow(taskId, name = '') {
+  const row = document.createElement('div');
+  row.className = 'task-row';
+  row.dataset.taskId = taskId;
+
+  row.innerHTML = `
+    <div class="task-row-head">
+      <span class="task-num" data-num>#${state.tasks.length + 1}</span>
+      <input type="text" class="task-name-input" placeholder="例: 企画書を仕上げる" value="${escapeHtml(name)}">
+      <button class="task-delete-btn" title="削除">×</button>
+    </div>
+    <div class="task-row-scales">
+      <div class="scale-group">
+        <div class="scale-label">
+          <span class="scale-name">緊急度</span>
+          今日中?
+        </div>
+        <div class="scale-buttons urgency-buttons">
+          <button class="scale-btn urgency" data-val="1">1</button>
+          <button class="scale-btn urgency active" data-val="2">2</button>
+          <button class="scale-btn urgency" data-val="3">3</button>
+          <button class="scale-btn urgency" data-val="4">4</button>
+        </div>
+      </div>
+      <div class="scale-group">
+        <div class="scale-label">
+          <span class="scale-name">重要度</span>
+          目標に直結?
+        </div>
+        <div class="scale-buttons importance-buttons">
+          <button class="scale-btn importance" data-val="1">1</button>
+          <button class="scale-btn importance active" data-val="2">2</button>
+          <button class="scale-btn importance" data-val="3">3</button>
+          <button class="scale-btn importance" data-val="4">4</button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  // Name input
+  const nameInput = row.querySelector('.task-name-input');
+  nameInput.addEventListener('input', e => {
+    const task = state.tasks.find(t => t.id === taskId);
+    if (task) task.name = e.target.value;
+  });
+
+  // Delete
+  row.querySelector('.task-delete-btn').addEventListener('click', () => {
+    deleteTask(taskId);
+  });
+
+  // Urgency buttons
+  row.querySelectorAll('.urgency-buttons .scale-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      row.querySelectorAll('.urgency-buttons .scale-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const task = state.tasks.find(t => t.id === taskId);
+      if (task) task.urgency = +btn.dataset.val;
+    });
+  });
+
+  // Importance buttons
+  row.querySelectorAll('.importance-buttons .scale-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      row.querySelectorAll('.importance-buttons .scale-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const task = state.tasks.find(t => t.id === taskId);
+      if (task) task.importance = +btn.dataset.val;
+    });
+  });
+
+  return row;
+}
+
+function escapeHtml(s) {
+  return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function addTask(name = '') {
+  if (state.tasks.length >= MAX_TASKS) return;
+  const id = state.nextId++;
+  const task = { id, name, urgency: 2, importance: 2 };
+  state.tasks.push(task);
+  const row = createTaskRow(id, name);
+  $('taskList').appendChild(row);
+  updateTaskNumbers();
+  updateTaskCountHint();
+  updateAddBtn();
+}
+
+function deleteTask(taskId) {
+  const idx = state.tasks.findIndex(t => t.id === taskId);
+  if (idx === -1) return;
+  state.tasks.splice(idx, 1);
+  const row = document.querySelector(`.task-row[data-task-id="${taskId}"]`);
+  if (row) row.remove();
+  updateTaskNumbers();
+  updateTaskCountHint();
+  updateAddBtn();
+}
+
+function updateTaskNumbers() {
+  document.querySelectorAll('.task-row').forEach((row, i) => {
+    const numEl = row.querySelector('[data-num]');
+    if (numEl) numEl.textContent = '#' + (i + 1);
+  });
+}
+
+function updateTaskCountHint() {
+  $('taskCountHint').textContent = `タスク ${state.tasks.length} / ${MAX_TASKS}`;
+}
+
+function updateAddBtn() {
+  $('addTaskBtn').disabled = state.tasks.length >= MAX_TASKS;
+}
+
+/* ============================================
+   PRESET BUTTONS
+   ============================================ */
+$$('.preset-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    if (state.tasks.length >= MAX_TASKS) return;
+    addTask(btn.dataset.task);
+  });
+});
+
+/* ============================================
+   ADD TASK BUTTON
+   ============================================ */
+$('addTaskBtn').addEventListener('click', () => addTask(''));
+
+/* ============================================
+   CALCULATE
+   ============================================ */
+$('calcBtn').addEventListener('click', () => {
+  // Filter valid tasks (non-empty names)
+  const validTasks = state.tasks.filter(t => t.name.trim() !== '');
+
+  if (validTasks.length === 0) {
+    const err = $('errorMsg');
+    err.classList.add('show');
+    setTimeout(() => err.classList.remove('show'), 3000);
+    return;
+  }
+
+  calculate(validTasks);
+});
+
+function calculate(tasks) {
+  // Build result data
+  const taskData = tasks.map(t => ({
+    name: t.name.trim(),
+    urgency: t.urgency,
+    importance: t.importance,
+    quadrant: getQuadrant(t.urgency, t.importance),
+    score: calcPriorityScore(t.urgency, t.importance)
+  }));
+
+  // Sort by priority score descending
+  taskData.sort((a, b) => b.score - a.score);
+
+  // Count by quadrant
+  const counts = { 1: 0, 2: 0, 3: 0, 4: 0 };
+  const tasksByQuadrant = { 1: [], 2: [], 3: [], 4: [] };
+  taskData.forEach(t => {
+    counts[t.quadrant]++;
+    tasksByQuadrant[t.quadrant].push(t);
+  });
+
+  const total = taskData.length;
+  const todayCount = counts[1];
+  const importantCount = counts[1] + counts[2]; // Q1+Q2を重要タスクと定義
+  const skipCount = counts[3] + counts[4]; // Q3+Q4を「自分がやらなくていい仕事」と定義
+  const focusScore = total > 0 ? Math.round((importantCount / total) * 100) : 0;
+
+  state.result = { taskData, counts, tasksByQuadrant, total, todayCount, importantCount, skipCount, focusScore };
+
+  renderResult();
+}
+
+/* ============================================
+   RENDER RESULT
+   ============================================ */
+function renderResult() {
+  const r = state.result;
+
+  // Summary
+  $('sumTotal').textContent = r.total;
+  $('sumToday').textContent = r.todayCount;
+  $('sumSkip').textContent = r.skipCount;
+
+  // Headline
+  const headline = $('summaryHeadline');
+  if (r.skipCount > 0) {
+    headline.innerHTML = `<strong class="cyan">${r.total}個</strong>中<strong class="red">${r.skipCount}個</strong>が、自分がやらなくていい仕事でした`;
+  } else if (r.todayCount === r.total) {
+    headline.innerHTML = `<strong class="cyan">${r.total}個</strong>全てが今日やるべき最重要タスクです`;
+  } else {
+    headline.innerHTML = `重要タスクは<strong class="cyan">${r.importantCount}個</strong>。残り<strong class="red">${r.skipCount}個</strong>は整理できます`;
+  }
+
+  // Focus score
+  renderFocusScore(r.focusScore);
+
+  // Quadrants
+  renderQuadrants(r.counts, r.tasksByQuadrant);
+
+  // Ranking
+  renderRanking(r.taskData);
+
+  // Show result section
+  const resultEl = $('result');
+  resultEl.classList.add('show');
+
+  // Scroll to result
+  setTimeout(() => {
+    resultEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 200);
+}
+
+function renderFocusScore(score) {
+  const fg = $('focusFg');
+  const percentEl = $('focusPercent');
+  const msgEl = $('focusMessage');
+
+  // Circle animation
+  const circumference = 2 * Math.PI * 72;
+  const offset = circumference * (1 - Math.min(score, 100) / 100);
+
+  setTimeout(() => {
+    fg.style.strokeDashoffset = offset;
+
+    const color = score >= 80 ? '#22c55e' : score >= 50 ? '#f59e0b' : '#ef4444';
+    fg.setAttribute('stroke', color);
+
+    // Count up percent
+    countUpPercent(percentEl, score);
+
+    // Class for color
+    percentEl.classList.remove('good', 'warn', 'bad');
+    msgEl.classList.remove('good', 'warn', 'bad');
+    if (score >= 80) {
+      percentEl.classList.add('good');
+      msgEl.classList.add('good');
+      msgEl.textContent = '集中度MAX。今日は最高のパフォーマンスが出せる日。';
+    } else if (score >= 50) {
+      percentEl.classList.add('warn');
+      msgEl.classList.add('warn');
+      msgEl.textContent = 'まあまあ。第3象限を誰かに振れれば集中度が上がる。';
+    } else {
+      percentEl.classList.add('bad');
+      msgEl.classList.add('bad');
+      msgEl.textContent = '分散しすぎ。今日やることを第1象限だけに絞ってみて。';
+    }
+  }, 100);
+}
+
+function countUpPercent(el, target, duration = 1500) {
+  let start = null;
+  function frame(ts) {
+    if (!start) start = ts;
+    const prog = Math.min((ts - start) / duration, 1);
+    const ease = 1 - Math.pow(1 - prog, 3);
+    el.textContent = Math.floor(target * ease) + '%';
+    if (prog < 1) requestAnimationFrame(frame);
+    else el.textContent = target + '%';
+  }
+  requestAnimationFrame(frame);
+}
+
+function renderQuadrants(counts, tasksByQuadrant) {
+  for (let q = 1; q <= 4; q++) {
+    $('q' + q + 'Count').textContent = counts[q];
+    const ul = $('q' + q + 'Tasks');
+    ul.innerHTML = '';
+    tasksByQuadrant[q].forEach(t => {
+      const li = document.createElement('li');
+      li.textContent = t.name;
+      ul.appendChild(li);
+    });
+  }
+
+  // Stagger animation
+  for (let q = 1; q <= 4; q++) {
+    const item = $('qua' + q);
+    setTimeout(() => item.classList.add('visible'), q * 120);
+  }
+}
+
+function renderRanking(taskData) {
+  const list = $('rankingList');
+  list.innerHTML = '';
+
+  taskData.forEach((t, i) => {
+    const item = document.createElement('div');
+    item.className = 'rank-item';
+    item.style.animationDelay = (i * 0.08) + 's';
+
+    item.innerHTML = `
+      <div class="rank-num">${i + 1}</div>
+      <div class="rank-content">
+        <div class="rank-task">${escapeHtml(t.name)}</div>
+        <div class="rank-meta">
+          <span class="rank-badge q${t.quadrant}">Q${t.quadrant}: ${QUADRANT_NAMES[t.quadrant]}</span>
+          <span class="rank-score">SCORE ${t.score.toFixed(1)}</span>
+        </div>
+        <div class="rank-advice">${QUADRANT_ADVICE[t.quadrant]}</div>
+      </div>
+    `;
+
+    list.appendChild(item);
+  });
+}
+
+/* ============================================
+   RESTART
+   ============================================ */
+$('restartBtn').addEventListener('click', () => {
+  // 結果を非表示
+  const resultEl = $('result');
+  resultEl.classList.remove('show');
+
+  // タスクリストをリセット（全タスク削除 → 3行で再スタート）
+  state.tasks = [];
+  state.nextId = 1;
+  state.result = null;
+
+  // focusサークルをリセット
+  const fg = $('focusFg');
+  if (fg) {
+    fg.style.strokeDashoffset = '452.4';
+    fg.setAttribute('stroke', '#22c55e');
+  }
+  const percentEl = $('focusPercent');
+  if (percentEl) {
+    percentEl.textContent = '0%';
+    percentEl.classList.remove('good', 'warn', 'bad');
+  }
+  const msgEl = $('focusMessage');
+  if (msgEl) {
+    msgEl.textContent = '診断中...';
+    msgEl.classList.remove('good', 'warn', 'bad');
+  }
+
+  // quadrantのvisibleクラスもリセット
+  for (let q = 1; q <= 4; q++) {
+    const item = $('qua' + q);
+    if (item) item.classList.remove('visible');
+  }
+
+  $('taskList').innerHTML = '';
+  addTask('');
+  addTask('');
+  addTask('');
+  updateTaskCountHint();
+  updateAddBtn();
+
+  // トップにスクロール
+  setTimeout(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, 100);
+});
+
+/* ============================================
+   SHARE
+   ============================================ */
+const SHARE_URL = 'https://takumabody-ctrl.github.io/mihairisk001/task_priority_optimizer/';
+
+function makeShareText() {
+  if (!state.result) return '';
+  const r = state.result;
+  return `今日${r.total}個タスクがあったけど、本当に重要なのは${r.importantCount}個だけだった。
+集中スコア：${r.focusScore}点
+
+「今日やらなくていい仕事」が${r.skipCount}個も混ざってた😇
+
+▶ 無料で診断する → ${SHARE_URL}
+
+#タスク管理 #仕事効率化 #人生を数値化するメディア #Takuma`;
+}
+
+$('shareX').addEventListener('click', () => {
+  const text = makeShareText();
+  window.open(
+    `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(SHARE_URL)}`,
+    '_blank'
+  );
+});
+
+$('shareCopy').addEventListener('click', async () => {
+  const text = makeShareText();
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast('コピーしました！');
+  } catch {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    ta.remove();
+    showToast('コピーしました！');
+  }
+});
+
+function showToast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+/* ============================================
+   INIT - 3つの空タスク行で開始
+   ============================================ */
+addTask('');
+addTask('');
+addTask('');
+</script>
+</body>
+</html>
